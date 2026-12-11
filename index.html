@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Virtual Lab - Instruction Pipelining: Performance Analysis</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background-color: #f4f6f8;
+      color: #1f2933;
+      line-height: 1.5;
+    }
+
+    header {
+      background-color: #1b365d;
+      color: #ffffff;
+      padding: 16px 24px;
+      border-bottom: 4px solid #d97706;
+    }
+
+    header h1 {
+      font-size: 20px;
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 13px;
+      color: #dbeafe;
+    }
+
+    nav {
+      background-color: #ffffff;
+      border-bottom: 1px solid #cbd5e1;
+      padding: 0 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 12px 16px;
+      font-size: 14px;
+      font-weight: bold;
+      color: #475569;
+      cursor: pointer;
+      border-bottom: 3px solid transparent;
+    }
+
+    .tab-btn:hover {
+      color: #1b365d;
+      background-color: #f8fafc;
+    }
+
+    .tab-btn.active {
+      color: #1b365d;
+      border-bottom: 3px solid #1b365d;
+    }
+
+    main {
+      max-width: 1180px;
+      margin: 20px auto 40px auto;
+      padding: 0 16px;
+    }
+
+    .section {
+      display: none;
+      background-color: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 22px;
+    }
+
+    .section.active {
+      display: block;
+    }
+
+    h2 {
+      font-size: 18px;
+      color: #1b365d;
+      margin-bottom: 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+
+    h3 {
+      font-size: 15px;
+      color: #334155;
+      margin-top: 16px;
+      margin-bottom: 8px;
+    }
+
+    p {
+      margin-bottom: 10px;
+      font-size: 14px;
+    }
+
+    ul, ol {
+      margin-left: 22px;
+      margin-bottom: 12px;
+      font-size: 14px;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    .formula-box {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-left: 4px solid #1b365d;
+      padding: 12px 16px;
+      margin: 12px 0;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 13.5px;
+    }
+
+    .sim-grid {
+      display: grid;
+      grid-template-columns: 310px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 850px) {
+      .sim-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background-color: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 14px;
+    }
+
+    .control-group {
+      margin-bottom: 10px;
+    }
+
+    .control-group label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      font-weight: bold;
+      margin-bottom: 3px;
+      color: #334155;
+    }
+
+    .control-group input[type="number"] {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      font-size: 13px;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .btn {
+      padding: 7px 12px;
+      font-size: 13px;
+      font-weight: bold;
+      border: 1px solid #1b365d;
+      border-radius: 3px;
+      cursor: pointer;
+      background-color: #1b365d;
+      color: #ffffff;
+    }
+
+    .btn:hover {
+      background-color: #274b7a;
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      color: #1b365d;
+    }
+
+    .btn-secondary:hover {
+      background-color: #e2e8f0;
+    }
+
+    .preset-row {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .preset-btn {
+      flex: 1;
+      padding: 5px;
+      font-size: 12px;
+      background: #e2e8f0;
+      border: 1px solid #94a3b8;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .preset-btn:hover {
+      background: #cbd5e1;
+    }
+
+    .metrics-table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+
+    .metrics-table th, .metrics-table td {
+      border: 1px solid #cbd5e1;
+      padding: 8px 10px;
+      text-align: left;
+    }
+
+    .metrics-table th {
+      background-color: #e2e8f0;
+      color: #1e293b;
+    }
+
+    .diagram-wrapper {
+      overflow-x: auto;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      margin-bottom: 16px;
+      padding: 10px;
+    }
+
+    .st-table {
+      border-collapse: collapse;
+      font-size: 12px;
+      text-align: center;
+      min-width: 100%;
+    }
+
+    .st-table th, .st-table td {
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      min-width: 44px;
+    }
+
+    .st-table th {
+      background-color: #f1f5f9;
+    }
+
+    .st-table th.active-col {
+      background-color: #fef3c7;
+      border-bottom: 2px solid #d97706;
+    }
+
+    .stage-IF  { background-color: #dbeafe; color: #1e3a8a; font-weight: bold; }
+    .stage-ID  { background-color: #dcfce7; color: #14532d; font-weight: bold; }
+    .stage-EX  { background-color: #fef9c3; color: #713f12; font-weight: bold; }
+    .stage-MEM { background-color: #ffedd5; color: #7c2d12; font-weight: bold; }
+    .stage-WB  { background-color: #f3e8ff; color: #581c87; font-weight: bold; }
+
+    .charts-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+
+    @media (max-width: 750px) {
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .chart-box {
+      border: 1px solid #cbd5e1;
+      padding: 10px;
+      background: #ffffff;
+    }
+
+    .chart-box h4 {
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: #1b365d;
+      text-align: center;
+    }
+
+    canvas {
+      width: 100%;
+      height: 230px;
+      display: block;
+    }
+
+    .quiz-item {
+      margin-bottom: 16px;
+      padding: 12px;
+      border: 1px solid #e2e8f0;
+      background-color: #f8fafc;
+      border-radius: 4px;
+    }
+
+    .quiz-item p {
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+
+    .quiz-item label {
+      display: block;
+      font-size: 13.5px;
+      margin-bottom: 4px;
+      cursor: pointer;
+    }
+
+    .quiz-feedback {
+      margin-top: 6px;
+      font-size: 13px;
+      font-weight: bold;
+    }
+
+    .correct { color: #15803d; }
+    .wrong { color: #b91c1c; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Virtual Lab: Instruction Pipelining — Performance Analysis</h1>
+    <p>Computer Architecture | Experiment 27 | Nandini Kushwah (2301384) &amp; Radhika (2301392)</p>
+  </header>
+
+  <nav>
+    <button class="tab-btn active" onclick="openTab('aim', this)">Aim &amp; Objectives</button>
+    <button class="tab-btn" onclick="openTab('theory', this)">Theory</button>
+    <button class="tab-btn" onclick="openTab('pretest', this)">Pre-Test</button>
+    <button class="tab-btn" onclick="openTab('procedure', this)">Procedure</button>
+    <button class="tab-btn" onclick="openTab('simulation', this)">Simulation</button>
+    <button class="tab-btn" onclick="openTab('posttest', this)">Post-Test</button>
+    <button class="tab-btn" onclick="openTab('references', this)">References</button>
+  </nav>
+
+  <main>
+    <section id="aim" class="section active">
+      <h2>Aim &amp; Learning Objectives</h2>
+      <h3>Aim</h3>
+      <p>
+        To design, simulate, and analyze the timing and throughput performance of a classic 5-stage instruction pipeline (IF, ID, EX, MEM, WB) with configurable stage delays and inter-stage pipeline latch overhead.
+      </p>
+
+      <h3>Learning Objectives</h3>
+      <p>After completing this virtual laboratory experiment, the learner will be able to:</p>
+      <ol>
+        <li>Understand how instruction execution is divided across the five classic RISC pipeline stages: Instruction Fetch (IF), Instruction Decode (ID), Execution (EX), Memory Access (MEM), and Write Back (WB).</li>
+        <li>Construct and interpret a cycle-by-cycle Space-Time Diagram for <em>n</em> sequential instructions flowing through a 5-stage pipeline.</li>
+        <li>Determine the minimum clock period (&tau;<sub>clk</sub>) of a synchronous pipeline from individual stage combinational delays and pipeline register (latch) overhead.</li>
+        <li>Calculate key performance metrics including total execution time, instruction throughput, speedup over a non-pipelined processor, and pipeline efficiency.</li>
+        <li>Analyze how structural bottlenecks (unbalanced stage delays) and latch overhead limit maximum achievable speedup as instruction count (<em>n</em>) and pipeline depth (<em>k</em>) scale.</li>
+      </ol>
+
+      <h3>Prerequisites &amp; Target Audience</h3>
+      <ul>
+        <li><strong>Target Audience:</strong> Undergraduate Engineering students studying Computer Organization and Architecture.</li>
+        <li><strong>Prerequisites:</strong> Basic knowledge of digital logic registers/latches, clock cycles, instruction execution cycle, and RISC datapath components (ALU, Register File, Instruction/Data Memory).</li>
+      </ul>
+    </section>
+
+    <section id="theory" class="section">
+      <h2>Theory: Performance Analysis of a 5-Stage Instruction Pipeline</h2>
+      <p>
+        Instruction pipelining is an implementation technique in which multiple instructions are overlapped in execution. Instead of waiting for one instruction to finish all phases before fetching the next, the processor divides instruction execution into sequential stages separated by pipeline registers (latches).
+      </p>
+
+      <h3>Classic 5-Stage RISC Pipeline</h3>
+      <ol>
+        <li><strong>IF (Instruction Fetch):</strong> Fetch the instruction from instruction memory using the Program Counter (PC) and increment PC.</li>
+        <li><strong>ID (Instruction Decode &amp; Register Fetch):</strong> Decode the opcode and read source operands from the register file.</li>
+        <li><strong>EX (Execution / Effective Address Calculation):</strong> Perform ALU arithmetic/logic operations or compute memory target addresses.</li>
+        <li><strong>MEM (Memory Access):</strong> Read from or write to data memory for load/store instructions.</li>
+        <li><strong>WB (Write Back):</strong> Write the ALU result or loaded memory data back into the destination register.</li>
+      </ol>
+
+      <h3>Performance Equations</h3>
+      <p>
+        Let <strong>k</strong> be the number of pipeline stages (here, <em>k</em> = 5), <strong>n</strong> be the number of instructions executed, <strong>&tau;<sub>i</sub></strong> be the combinational delay of stage <em>i</em>, and <strong>&tau;<sub>latch</sub></strong> be the pipeline register (latch) delay.
+      </p>
+
+      <div class="formula-box">
+        1. Non-Pipelined Instruction Time (T<sub>seq_inst</sub>) = &Sigma; &tau;<sub>i</sub>  (for i = 1 to k)<br />
+        2. Total Non-Pipelined Execution Time (T<sub>non-pipe</sub>) = n &times; T<sub>seq_inst</sub><br /><br />
+        3. Pipeline Clock Period (&tau;<sub>clk</sub>) = max(&tau;<sub>1</sub>, &tau;<sub>2</sub>, ..., &tau;<sub>k</sub>) + &tau;<sub>latch</sub><br />
+        4. Total Clock Cycles for n instructions = k + (n &minus; 1)<br />
+        5. Total Pipelined Execution Time (T<sub>pipe</sub>) = [k + (n &minus; 1)] &times; &tau;<sub>clk</sub><br /><br />
+        6. Speedup (S) = T<sub>non-pipe</sub> / T<sub>pipe</sub> = (n &times; &Sigma;&tau;<sub>i</sub>) / ([k + (n &minus; 1)] &times; &tau;<sub>clk</sub>)<br />
+        7. Throughput (TP) = n / T<sub>pipe</sub>  (instructions per nanosecond)<br />
+        8. Pipeline Efficiency (&eta;) = (S / k) &times; 100%
+      </div>
+
+      <p>
+        <strong>Asymptotic Behavior:</strong> As the number of instructions <em>n &rarr; &infin;</em>, the fill/drain penalty (<em>k &minus; 1</em> cycles) becomes negligible, and speedup approaches its upper bound: <strong>S<sub>max</sub> = T<sub>seq_inst</sub> / &tau;<sub>clk</sub></strong>. When all stages have equal delay (&tau;) and &tau;<sub>latch</sub> = 0, <strong>S<sub>max</sub> = k</strong>.
+      </p>
+    </section>
+
+    <section id="pretest" class="section">
+      <h2>Pre-Test (Self-Check Quiz)</h2>
+      <p>Attempt these 5 questions before running the simulation to check your baseline understanding.</p>
+      <div id="pretest-container"></div>
+      <button class="btn" onclick="gradeQuiz('pre')">Submit Pre-Test</button>
+      <p id="pretest-score" style="margin-top: 12px; font-weight: bold;"></p>
+    </section>
+
+    <section id="procedure" class="section">
+      <h2>Procedure</h2>
+      <ol>
+        <li>Read the <strong>Aim &amp; Objectives</strong> and <strong>Theory</strong> tabs to review the 5-stage pipeline stages and timing formulas.</li>
+        <li>Complete the <strong>Pre-Test</strong> quiz and review the feedback for each question.</li>
+        <li>Navigate to the <strong>Simulation</strong> tab.</li>
+        <li>Enter custom combinational delays (in ns) for each of the five stages (<strong>IF, ID, EX, MEM, WB</strong>) and the <strong>Latch Overhead</strong> (in ns), or select one of the three built-in presets (<em>Balanced</em>, <em>Bottleneck</em>, or <em>Zero Latch</em>).</li>
+        <li>Set the total number of instructions (<strong>n</strong>) to execute (from 1 to 25).</li>
+        <li>Click <strong>Apply &amp; Reset</strong> to compute the performance metrics table, Space-Time Diagram, and scaling graphs.</li>
+        <li>Use <strong>Step Clock (+1)</strong> or <strong>Run All</strong> to trace how instructions enter and progress through the pipeline stages cycle by cycle.</li>
+        <li>Examine the <strong>Speedup vs. Instruction Count (n)</strong> and <strong>Speedup vs. Pipeline Stages (k)</strong> graphs to observe asymptotic speedup and the impact of latch overhead.</li>
+        <li>Complete the <strong>Post-Test</strong> quiz to evaluate your understanding after performing the experiment.</li>
+      </ol>
+    </section>
+
+    <section id="simulation" class="section">
+      <h2>Interactive 5-Stage Pipeline Simulator</h2>
+
+      <div class="sim-grid">
+        <div class="panel">
+          <h3 style="margin-top: 0;">Stage Delays &amp; Parameters</h3>
+
+          <div class="preset-row">
+            <button class="preset-btn" onclick="loadPreset(1)">Case 1: Balanced</button>
+            <button class="preset-btn" onclick="loadPreset(2)">Case 2: Bottleneck</button>
+            <button class="preset-btn" onclick="loadPreset(3)">Case 3: Zero Latch</button>
+          </div>
+
+          <div class="control-group">
+            <label><span>IF Stage Delay (ns):</span></label>
+            <input type="number" id="d-if" value="20" min="1" max="500" />
+          </div>
+          <div class="control-group">
+            <label><span>ID Stage Delay (ns):</span></label>
+            <input type="number" id="d-id" value="20" min="1" max="500" />
+          </div>
+          <div class="control-group">
+            <label><span>EX Stage Delay (ns):</span></label>
+            <input type="number" id="d-ex" value="20" min="1" max="500" />
+          </div>
+          <div class="control-group">
+            <label><span>MEM Stage Delay (ns):</span></label>
+            <input type="number" id="d-mem" value="20" min="1" max="500" />
+          </div>
+          <div class="control-group">
+            <label><span>WB Stage Delay (ns):</span></label>
+            <input type="number" id="d-wb" value="20" min="1" max="500" />
+          </div>
+          <div class="control-group">
+            <label><span>Latch Overhead (ns):</span></label>
+            <input type="number" id="d-latch" value="5" min="0" max="100" />
+          </div>
+          <div class="control-group">
+            <label><span>Number of Instructions (n):</span></label>
+            <input type="number" id="num-inst" value="6" min="1" max="25" />
+          </div>
+
+          <div class="btn-row">
+            <button class="btn" onclick="initSimulation()">Apply &amp; Reset</button>
+            <button class="btn btn-secondary" onclick="stepClock()">Step Clock (+1)</button>
+            <button class="btn btn-secondary" onclick="runAllClocks()">Run All</button>
+          </div>
+
+          <p id="clock-status" style="margin-top: 12px; font-weight: bold; color: #1b365d;">
+            Current Clock Cycle: 10 / 10
+          </p>
+          <p id="stage-status" style="font-size: 12.5px; color: #334155;"></p>
+        </div>
+
+        <div>
+          <h3 style="margin-top: 0;">Calculated Performance Metrics</h3>
+          <table class="metrics-table">
+            <thead>
+              <tr>
+                <th>Metric</th>
+                <th>Formula / Basis</th>
+                <th>Computed Value</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Non-Pipelined Instruction Latency</strong></td>
+                <td>IF + ID + EX + MEM + WB</td>
+                <td id="m-seq-inst">-</td>
+              </tr>
+              <tr>
+                <td><strong>Total Non-Pipelined Time (T<sub>non-pipe</sub>)</strong></td>
+                <td>n &times; T<sub>seq_inst</sub></td>
+                <td id="m-seq-total">-</td>
+              </tr>
+              <tr>
+                <td><strong>Pipeline Clock Period (&tau;<sub>clk</sub>)</strong></td>
+                <td>max(Stage Delays) + Latch (<span id="m-bottleneck">-</span>)</td>
+                <td id="m-clk">-</td>
+              </tr>
+              <tr>
+                <td><strong>Total Pipeline Cycles</strong></td>
+                <td>k + (n &minus; 1) where k = 5</td>
+                <td id="m-cycles">-</td>
+              </tr>
+              <tr>
+                <td><strong>Total Pipelined Time (T<sub>pipe</sub>)</strong></td>
+                <td>Total Cycles &times; &tau;<sub>clk</sub></td>
+                <td id="m-pipe-total">-</td>
+              </tr>
+              <tr>
+                <td><strong>Speedup (S)</strong></td>
+                <td>T<sub>non-pipe</sub> / T<sub>pipe</sub></td>
+                <td id="m-speedup" style="font-weight: bold; color: #1b365d;">-</td>
+              </tr>
+              <tr>
+                <td><strong>Asymptotic Max Speedup (n &rarr; &infin;)</strong></td>
+                <td>T<sub>seq_inst</sub> / &tau;<sub>clk</sub></td>
+                <td id="m-max-speedup">-</td>
+              </tr>
+              <tr>
+                <td><strong>Throughput &amp; Efficiency</strong></td>
+                <td>n / T<sub>pipe</sub> &nbsp;|&nbsp; (S / 5) &times; 100%</td>
+                <td id="m-tp-eff">-</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3>Space-Time Diagram (Cycle-by-Cycle Execution)</h3>
+          <div class="diagram-wrapper">
+            <table class="st-table" id="spacetime-table"></table>
+          </div>
+
+          <h3>Performance Scaling Plots</h3>
+          <div class="charts-grid">
+            <div class="chart-box">
+              <h4>Speedup vs. Instruction Count (n)</h4>
+              <canvas id="chart-n" width="420" height="230"></canvas>
+            </div>
+            <div class="chart-box">
+              <h4>Speedup vs. Pipeline Stages (k) [Fixed n &amp; T<sub>seq</sub>]</h4>
+              <canvas id="chart-k" width="420" height="230"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="posttest" class="section">
+      <h2>Post-Test (Self-Check Quiz)</h2>
+      <p>Attempt these 5 questions after completing the simulation to verify your understanding.</p>
+      <div id="posttest-container"></div>
+      <button class="btn" onclick="gradeQuiz('post')">Submit Post-Test</button>
+      <p id="posttest-score" style="margin-top: 12px; font-weight: bold;"></p>
+    </section>
+
+    <section id="references" class="section">
+      <h2>References</h2>
+      <ol>
+        <li>David A. Patterson and John L. Hennessy, <em>Computer Organization and Design: The Hardware/Software Interface</em>, Morgan Kaufmann (Chapter 4: The Processor — An Overview of Pipelining).</li>
+        <li>John L. Hennessy and David A. Patterson, <em>Computer Architecture: A Quantitative Approach</em>, Morgan Kaufmann (Appendix C: Pipelining: Basic and Intermediate Concepts).</li>
+        <li>Carl Hamacher, Zvonko Vranesic, and Safwat Zaky, <em>Computer Organization</em>, McGraw-Hill (Chapter 8: Pipelining).</li>
+        <li>William Stallings, <em>Computer Organization and Architecture: Designing for Performance</em>, Pearson Education (Chapter 14: Processor Structure and Function — Instruction Pipelining).</li>
+      </ol>
+    </section>
+  </main>
+
+  <script>
+    function openTab(tabId, btn) {
+      document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      btn.classList.add('active');
+      if (tabId === 'simulation') {
+        drawCharts();
+      }
+    }
+
+    const STAGES = ['IF', 'ID', 'EX', 'MEM', 'WB'];
+    let currentCycle = 10;
+    let totalCycles = 10;
+    let simData = {};
+
+    function loadPreset(caseNum) {
+      if (caseNum === 1) {
+        document.getElementById('d-if').value = 20;
+        document.getElementById('d-id').value = 20;
+        document.getElementById('d-ex').value = 20;
+        document.getElementById('d-mem').value = 20;
+        document.getElementById('d-wb').value = 20;
+        document.getElementById('d-latch').value = 5;
+        document.getElementById('num-inst').value = 6;
+      } else if (caseNum === 2) {
+        document.getElementById('d-if').value = 15;
+        document.getElementById('d-id').value = 10;
+        document.getElementById('d-ex').value = 20;
+        document.getElementById('d-mem').value = 35;
+        document.getElementById('d-wb').value = 10;
+        document.getElementById('d-latch').value = 5;
+        document.getElementById('num-inst').value = 10;
+      } else if (caseNum === 3) {
+        document.getElementById('d-if').value = 12;
+        document.getElementById('d-id').value = 14;
+        document.getElementById('d-ex').value = 18;
+        document.getElementById('d-mem').value = 16;
+        document.getElementById('d-wb').value = 10;
+        document.getElementById('d-latch').value = 0;
+        document.getElementById('num-inst').value = 4;
+      }
+      initSimulation();
+    }
+
+    function readInputs() {
+      const dIF = Math.max(1, Number(document.getElementById('d-if').value) || 20);
+      const dID = Math.max(1, Number(document.getElementById('d-id').value) || 20);
+      const dEX = Math.max(1, Number(document.getElementById('d-ex').value) || 20);
+      const dMEM = Math.max(1, Number(document.getElementById('d-mem').value) || 20);
+      const dWB = Math.max(1, Number(document.getElementById('d-wb').value) || 20);
+      const dLatch = Math.max(0, Number(document.getElementById('d-latch').value) || 0);
+      const n = Math.min(25, Math.max(1, Math.floor(Number(document.getElementById('num-inst').value) || 6)));
+
+      const delays = [dIF, dID, dEX, dMEM, dWB];
+      const seqInst = delays.reduce((a, b) => a + b, 0);
+      const maxStage = Math.max(...delays);
+      const bottleneckNames = STAGES.filter((_, idx) => delays[idx] === maxStage).join(', ');
+      const clk = maxStage + dLatch;
+      const k = 5;
+      const cycles = k + (n - 1);
+      const seqTotal = n * seqInst;
+      const pipeTotal = cycles * clk;
+      const speedup = seqTotal / pipeTotal;
+      const maxSpeedup = seqInst / clk;
+      const throughput = n / pipeTotal;
+      const efficiency = (speedup / k) * 100;
+
+      simData = {
+        delays, dLatch, n, k, seqInst, maxStage, bottleneckNames,
+        clk, cycles, seqTotal, pipeTotal, speedup, maxSpeedup, throughput, efficiency
+      };
+    }
+
+    function initSimulation() {
+      readInputs();
+      totalCycles = simData.cycles;
+      currentCycle = totalCycles;
+      updateMetricsTable();
+      renderSpaceTimeDiagram();
+      drawCharts();
+    }
+
+    function stepClock() {
+      if (currentCycle >= totalCycles) {
+        currentCycle = 1;
+      } else {
+        currentCycle++;
+      }
+      renderSpaceTimeDiagram();
+    }
+
+    function runAllClocks() {
+      currentCycle = totalCycles;
+      renderSpaceTimeDiagram();
+    }
+
+    function updateMetricsTable() {
+      document.getElementById('m-seq-inst').textContent = `${simData.seqInst} ns`;
+      document.getElementById('m-seq-total').textContent = `${simData.seqTotal} ns`;
+      document.getElementById('m-bottleneck').textContent = `Bottleneck: ${simData.bottleneckNames} = ${simData.maxStage} ns`;
+      document.getElementById('m-clk').textContent = `${simData.clk} ns (${(1000 / simData.clk).toFixed(2)} MHz)`;
+      document.getElementById('m-cycles').textContent = `${simData.cycles} cycles`;
+      document.getElementById('m-pipe-total').textContent = `${simData.pipeTotal} ns`;
+      document.getElementById('m-speedup').textContent = `${simData.speedup.toFixed(3)}x`;
+      document.getElementById('m-max-speedup').textContent = `${simData.maxSpeedup.toFixed(3)}x`;
+      document.getElementById('m-tp-eff').textContent =
+        `${(simData.throughput * 1000).toFixed(2)} MIPS  |  ${simData.efficiency.toFixed(1)}%`;
+    }
+
+    function renderSpaceTimeDiagram() {
+      const table = document.getElementById('spacetime-table');
+      let html = '<thead><tr><th>Instruction</th>';
+      for (let c = 1; c <= totalCycles; c++) {
+        const activeClass = (c === currentCycle) ? 'active-col' : '';
+        html += `<th class="${activeClass}">CC${c}</th>`;
+      }
+      html += '</tr></thead><tbody>';
+
+      let activePairs = [];
+
+      for (let i = 1; i <= simData.n; i++) {
+        html += `<tr><td><strong>I${i}</strong></td>`;
+        for (let c = 1; c <= totalCycles; c++) {
+          const stageIdx = c - i;
+          if (c <= currentCycle && stageIdx >= 0 && stageIdx < 5) {
+            const st = STAGES[stageIdx];
+            html += `<td class="stage-${st}">${st}</td>`;
+            if (c === currentCycle) {
+              activePairs.push(`I${i} in ${st}`);
+            }
+          } else {
+            html += '<td></td>';
+          }
+        }
+        html += '</tr>';
+      }
+      html += '</tbody>';
+      table.innerHTML = html;
+
+      document.getElementById('clock-status').textContent =
+        `Current Clock Cycle: ${currentCycle} / ${totalCycles}`;
+      document.getElementById('stage-status').textContent =
+        activePairs.length > 0 ? `Active in CC${currentCycle}: ${activePairs.join(' | ')}` : '';
+    }
+
+    function drawCharts() {
+      drawSpeedupVsN();
+      drawSpeedupVsK();
+    }
+
+    function drawAxes(ctx, w, h, pad, xLabel, yLabel, xMax, yMax) {
+      ctx.clearRect(0, 0, w, h);
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1.2;
+
+      ctx.beginPath();
+      ctx.moveTo(pad.left, pad.top);
+      ctx.lineTo(pad.left, h - pad.bottom);
+      ctx.lineTo(w - pad.right, h - pad.bottom);
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.font = '11px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(xLabel, pad.left + (w - pad.left - pad.right) / 2, h - 6);
+
+      ctx.save();
+      ctx.translate(13, pad.top + (h - pad.top - pad.bottom) / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+
+      ctx.textAlign = 'right';
+      for (let t = 0; t <= 4; t++) {
+        const val = (yMax * t) / 4;
+        const y = h - pad.bottom - ((h - pad.top - pad.bottom) * t) / 4;
+        ctx.fillText(val.toFixed(1), pad.left - 5, y + 3);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.beginPath();
+        ctx.moveTo(pad.left, y);
+        ctx.lineTo(w - pad.right, y);
+        ctx.stroke();
+      }
+    }
+
+    function drawSpeedupVsN() {
+      const canvas = document.getElementById('chart-n');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const pad = { top: 18, right: 18, bottom: 34, left: 42 };
+
+      const maxN = Math.max(50, simData.n + 10);
+      const yMax = Math.max(5.5, Math.ceil(simData.maxSpeedup + 0.5));
+      drawAxes(ctx, w, h, pad, 'Number of Instructions (n)', 'Speedup (S)', maxN, yMax);
+
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'center';
+      [1, Math.round(maxN / 2), maxN].forEach(val => {
+        const x = pad.left + ((val - 1) / (maxN - 1)) * plotW;
+        ctx.fillText(val, x, h - pad.bottom + 14);
+      });
+
+      const yAsym = h - pad.bottom - (simData.maxSpeedup / yMax) * plotH;
+      ctx.strokeStyle = '#d97706';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(pad.left, yAsym);
+      ctx.lineTo(w - pad.right, yAsym);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.fillStyle = '#b45309';
+      ctx.textAlign = 'right';
+      ctx.fillText(`Limit = ${simData.maxSpeedup.toFixed(2)}x`, w - pad.right - 4, yAsym - 4);
+
+      ctx.strokeStyle = '#1b365d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let nVal = 1; nVal <= maxN; nVal++) {
+        const s = (nVal * simData.seqInst) / ((5 + nVal - 1) * simData.clk);
+        const x = pad.left + ((nVal - 1) / (maxN - 1)) * plotW;
+        const y = h - pad.bottom - (s / yMax) * plotH;
+        if (nVal === 1) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      const curX = pad.left + ((simData.n - 1) / (maxN - 1)) * plotW;
+      const curY = h - pad.bottom - (simData.speedup / yMax) * plotH;
+      ctx.fillStyle = '#dc2626';
+      ctx.beginPath();
+      ctx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    function drawSpeedupVsK() {
+      const canvas = document.getElementById('chart-k');
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      const pad = { top: 18, right: 18, bottom: 34, left: 42 };
+
+      const maxK = 16;
+      const yMax = 10;
+      drawAxes(ctx, w, h, pad, 'Number of Pipeline Stages (k)', 'Speedup (S)', maxK, yMax);
+
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      ctx.fillStyle = '#334155';
+      ctx.textAlign = 'center';
+      [2, 5, 8, 12, 16].forEach(val => {
+        const x = pad.left + ((val - 1) / (maxK - 1)) * plotW;
+        ctx.fillText(val, x, h - pad.bottom + 14);
+      });
+
+      ctx.strokeStyle = '#1b365d';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let kVal = 1; kVal <= maxK; kVal++) {
+        const clkK = (simData.seqInst / kVal) + simData.dLatch;
+        const s = (simData.n * simData.seqInst) / ((kVal + simData.n - 1) * clkK);
+        const x = pad.left + ((kVal - 1) / (maxK - 1)) * plotW;
+        const y = h - pad.bottom - (Math.min(yMax, s) / yMax) * plotH;
+        if (kVal === 1) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+
+      ctx.strokeStyle = '#15803d';
+      ctx.setLineDash([4, 3]);
+      ctx.beginPath();
+      for (let kVal = 1; kVal <= maxK; kVal++) {
+        const clkIdeal = simData.seqInst / kVal;
+        const sIdeal = (simData.n * simData.seqInst) / ((kVal + simData.n - 1) * clkIdeal);
+        const x = pad.left + ((kVal - 1) / (maxK - 1)) * plotW;
+        const y = h - pad.bottom - (Math.min(yMax, sIdeal) / yMax) * plotH;
+        if (kVal === 1) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.font = '10.5px Arial';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#15803d';
+      ctx.fillText('--- Zero Latch Overhead', pad.left + 8, pad.top + 10);
+      ctx.fillStyle = '#1b365d';
+      ctx.fillText(`— With Latch (${simData.dLatch} ns)`, pad.left + 8, pad.top + 23);
+    }
+
+    const quizData = {
+      pre: [
+        {
+          q: '1. In an ideal k-stage pipeline without hazards, how many clock cycles are required to execute n instructions?',
+          options: ['n * k', 'k + (n - 1)', 'n + k', 'n / k'],
+          ans: 1,
+          exp: 'The first instruction takes k cycles to fill the pipeline, and each remaining (n - 1) instruction completes in 1 cycle.'
+        },
+        {
+          q: '2. What determines the minimum clock cycle time of a synchronous instruction pipeline?',
+          options: [
+            'The sum of all stage delays',
+            'The fastest stage delay',
+            'The slowest stage delay plus pipeline register (latch) overhead',
+            'The number of instructions executed'
+          ],
+          ans: 2,
+          exp: 'All stages share a single global clock, so the clock period must accommodate the slowest stage plus latch setup/propagation overhead.'
+        },
+        {
+          q: '3. Which stage in the classic 5-stage RISC pipeline calculates the effective memory address for a Load/Store instruction?',
+          options: ['IF', 'ID', 'EX', 'WB'],
+          ans: 2,
+          exp: 'The ALU in the EX stage adds the base register and immediate offset to form the effective memory address.'
+        },
+        {
+          q: '4. Does instruction pipelining reduce the latency (execution time) of a single individual instruction?',
+          options: [
+            'Yes, by a factor of k',
+            'No, single-instruction latency stays the same or increases slightly due to latch overhead',
+            'Yes, it cuts latency in half',
+            'Only for branch instructions'
+          ],
+          ans: 1,
+          exp: 'Pipelining improves instruction throughput (instructions completed per unit time), not individual instruction latency.'
+        },
+        {
+          q: '5. What is the maximum theoretical speedup of a balanced 5-stage pipeline with zero latch overhead for a very large number of instructions?',
+          options: ['1', '2.5', '5', '10'],
+          ans: 2,
+          exp: 'As n approaches infinity, speedup approaches k = 5.'
+        }
+      ],
+      post: [
+        {
+          q: '1. Suppose a 5-stage pipeline has stage delays of 15 ns, 20 ns, 30 ns, 25 ns, and 10 ns, with a 5 ns latch overhead. What is the pipeline clock period?',
+          options: ['100 ns', '30 ns', '35 ns', '25 ns'],
+          ans: 2,
+          exp: 'max(15, 20, 30, 25, 10) + 5 ns = 30 + 5 = 35 ns.'
+        },
+        {
+          q: '2. Using the stage delays from Question 1 (sum = 100 ns, clock = 35 ns), what is the asymptotic speedup as n approaches infinity?',
+          options: ['5.00x', '2.86x', '3.33x', '2.00x'],
+          ans: 1,
+          exp: 'As n -> infinity, Speedup = T_seq_inst / T_clk = 100 / 35 = 2.857x.'
+        },
+        {
+          q: '3. Why does increasing the number of pipeline stages (k) indefinitely fail to yield infinite speedup in real processors?',
+          options: [
+            'Because instruction memory becomes too small',
+            'Because fixed latch overhead dominates the clock period and stage delays cannot be split infinitely',
+            'Because throughput drops to zero',
+            'Because non-pipelined time decreases'
+          ],
+          ans: 1,
+          exp: 'As k grows large, T_stage/k shrinks while latch delay remains constant, capping clock frequency gains.'
+        },
+        {
+          q: '4. If a balanced 5-stage pipeline (20 ns per stage, 0 ns latch) executes only n = 1 instruction, what is the speedup over a non-pipelined CPU?',
+          options: ['5.0x', '1.0x', '0.2x', '2.5x'],
+          ans: 1,
+          exp: 'T_non-pipe = 100 ns; T_pipe = (5 + 1 - 1) * 20 = 100 ns. Speedup = 100 / 100 = 1.0x.'
+        },
+        {
+          q: '5. Which design change yields the highest speedup improvement in an unbalanced pipeline where EX takes 40 ns and all other stages take 15 ns?',
+          options: [
+            'Reducing WB delay from 15 ns to 5 ns',
+            'Splitting or optimizing the 40 ns EX stage so it matches the other stages',
+            'Increasing the number of instructions from 10,000 to 20,000',
+            'Reducing IF delay from 15 ns to 10 ns'
+          ],
+          ans: 1,
+          exp: 'The clock period is bottlenecked by the 40 ns EX stage; optimizing non-bottleneck stages does not reduce the clock period.'
+        }
+      ]
+    };
+
+    function renderQuizzes() {
+      ['pre', 'post'].forEach(type => {
+        const container = document.getElementById(`${type}test-container`);
+        container.innerHTML = quizData[type].map((item, qIdx) => {
+          const optsHtml = item.options.map((opt, oIdx) => `
+            <label>
+              <input type="radio" name="${type}-q${qIdx}" value="${oIdx}" />
+              ${opt}
+            </label>
+          `).join('');
+          return `
+            <div class="quiz-item">
+              <p>${item.q}</p>
+              ${optsHtml}
+              <div class="quiz-feedback" id="${type}-fb-${qIdx}"></div>
+            </div>
+          `;
+        }).join('');
+      });
+    }
+
+    function gradeQuiz(type) {
+      let score = 0;
+      quizData[type].forEach((item, qIdx) => {
+        const selected = document.querySelector(`input[name="${type}-q${qIdx}"]:checked`);
+        const fb = document.getElementById(`${type}-fb-${qIdx}`);
+        if (!selected) {
+          fb.className = 'quiz-feedback wrong';
+          fb.textContent = 'Not answered. ' + item.exp;
+        } else if (Number(selected.value) === item.ans) {
+          score++;
+          fb.className = 'quiz-feedback correct';
+          fb.textContent = 'Correct! ' + item.exp;
+        } else {
+          fb.className = 'quiz-feedback wrong';
+          fb.textContent = 'Incorrect. ' + item.exp;
+        }
+      });
+      document.getElementById(`${type}test-score`).textContent =
+        `Score: ${score} / ${quizData[type].length}`;
+    }
+
+    window.onload = function () {
+      renderQuizzes();
+      initSimulation();
+    };
+  </script>
+</body>
+</html>
